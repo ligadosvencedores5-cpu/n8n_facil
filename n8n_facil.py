@@ -102,6 +102,28 @@ h1, h2, h3, h4, p, li, label, span, div { color:#1F1A33; }
 </style>
 """, unsafe_allow_html=True)
 
+# ── BANNER DE DIVULGAÇÃO (topo de todas as telas) ──────────────────────────
+st.markdown("""
+<style>
+.ma-divulga {text-align:center; margin:2px auto 14px auto; max-width:780px;}
+.ma-divulga .ma-txt {color:#B45309 !important; font-weight:800 !important; font-size:1.02em; margin:0 0 8px 0;}
+.ma-divulga a.ma-btn, .ma-divulga a.ma-btn:visited {
+  display:block; text-decoration:none !important; color:#FFFFFF !important; font-weight:900 !important;
+  letter-spacing:.02em; text-transform:uppercase; font-size:1.05em;
+  background:linear-gradient(90deg,#FF6A00,#FF2E8A) !important; border:2px solid #FFC94D !important; border-radius:14px;
+  padding:14px 18px; box-shadow:0 0 18px rgba(255,140,0,.55); text-shadow:0 1px 2px rgba(0,0,0,.25);
+  transition:transform .15s ease, box-shadow .15s ease;}
+.ma-divulga a.ma-btn * {color:#FFFFFF !important;}
+.ma-divulga a.ma-btn:hover {transform:translateY(-2px); box-shadow:0 0 26px rgba(255,60,130,.65);}
+@media (max-width:640px){ .ma-divulga a.ma-btn {font-size:.88em; padding:12px 10px;} .ma-divulga .ma-txt {font-size:.95em;} }
+</style>
+<div class="ma-divulga">
+  <p class="ma-txt">⭐ 97% de aprovação! Uma oportunidade para construir uma nova fonte de renda.</p>
+  <a class="ma-btn" href="https://meusagentesia.com.br/ma_divulga.html" target="_blank" rel="noopener">📢 Compartilhe e ganhe R$ 10 a cada novo membro</a>
+</div>
+""", unsafe_allow_html=True)
+
+
 # ══════════════════════════════════════════════════════════════════════════
 # ESTADO — o que vai para a memória (.json) NUNCA inclui tokens nem senhas
 # ══════════════════════════════════════════════════════════════════════════
