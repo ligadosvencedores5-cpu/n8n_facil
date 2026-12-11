@@ -119,7 +119,7 @@ st.markdown("""
 </style>
 <div class="ma-divulga">
   <p class="ma-txt">⭐ 97% de aprovação! Uma oportunidade para construir uma nova fonte de renda.</p>
-  <a class="ma-btn" href="https://meusagentesia.com.br/ma_divulga.html" target="_blank" rel="noopener">📢 Compartilhe e ganhe R$ 10 a cada novo membro</a>
+  <a class="ma-btn" href="https://meusagentesia.com.br/ma_membro.html" target="_blank" rel="noopener">📢 Compartilhe e ganhe R$ 10 a cada novo membro</a>
 </div>
 """, unsafe_allow_html=True)
 
