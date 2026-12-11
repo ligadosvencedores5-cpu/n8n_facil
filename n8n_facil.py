@@ -2202,9 +2202,8 @@ COMO_FUNCIONA = (
     "✨ <b>Uma interface moderna que conversa direto com o Railway.</b> Você não precisa entender de servidor, Docker ou programação: "
     "o n8n Fácil cria, configura, liga e cuida do seu n8n por você, com cliques e conversa.")
 PLANOS = (
-    "💳 <b>Planos de uso:</b> o servidor fica na <b>sua</b> conta do Railway e quem cobra é o próprio Railway — nada passa por nós. "
-    "Você pode <b>começar grátis</b> (teste de 30 dias com US$ 5 de crédito e, depois, o plano gratuito para uso leve). "
-    "Se usar muito, o plano Hobby é bem acessível: <b>a partir de US$ 5 por mês</b>. Valores atuais em railway.com/pricing.")
+    "💳 <b>Planos de uso:</b> Gratuito para uso leve a moderado. "
+    "Se usar muito, o plano Hobby é bem acessível: <b>a partir de US$ 5 por mês</b> – aproximadamente R$ 25 Reais.")
 
 GUIA = [
     ("🧰 O que é isso e o que você precisa", """
