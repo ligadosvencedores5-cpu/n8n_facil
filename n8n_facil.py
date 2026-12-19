@@ -194,7 +194,7 @@ PADRAO = {
     "cred_ids": {},             # credenciais criadas no n8n: chave -> {id, name, assin, url}
     "automacoes": [],           # {id, nome, categoria, modelo, criada, gatilho, url_gatilho, teste}
     "historico": [],            # {quando, acao, detalhe}
-    "chat": [],
+    "chat": [], "ajuda": [],
     "rascunho_ia": None,        # fluxo gerado pela IA aguardando confirmação
     "agentes_wa": {},
     "afiliado": {"link": "", "produto": "Meus Agentes · Super Agente IA", "preco": "14,90",
@@ -208,7 +208,7 @@ for _k, _v in PADRAO.items():
     if _k not in st.session_state:
         st.session_state[_k] = json.loads(json.dumps(_v))
 S = st.session_state
-CHAVES_MEMORIA = ["rw", "n8n_url", "canais", "cred_ids", "automacoes", "historico", "chat", "afiliado", "agentes_wa"]
+CHAVES_MEMORIA = ["rw", "n8n_url", "canais", "cred_ids", "automacoes", "historico", "chat", "afiliado", "agentes_wa", "ajuda"]
 
 
 def agora() -> str:
@@ -2528,7 +2528,7 @@ def caixa_link(url: str):
 
 def bloco_token_railway(chave_widget: str):
     """Campo para colar o token do Railway (usado no Instalar e no Servidor)."""
-    tok = st.text_input("Token do Railway", type="password", key=f"{chave_widget}_{V}", placeholder="cole aqui o token criado em railway.com/account/tokens")
+    tok = st.text_input("Token do Railway", type="password", autocomplete="new-password", key=f"{chave_widget}_{V}", placeholder="cole aqui o token criado em railway.com/account/tokens")
     if st.button("🔗 Conectar minha conta Railway", type="primary", key=f"b_{chave_widget}_{V}"):
         if len(tok.strip()) < 20:
             st.warning("Cole o token completo (ele é bem comprido).")
@@ -2538,6 +2538,130 @@ def bloco_token_railway(chave_widget: str):
             if conta is not None:
                 S.rw_token, S.rw_conta = tok.strip(), conta
                 registrar("Conta Railway conectada", conta.get("email") or conta.get("nome"))
+                st.rerun()
+
+
+# ══════════════════════════════════════════════════════════════════════════
+# 🆘 AJUDANTE IA — chat de suporte passo a passo (aceita print da tela)
+# ══════════════════════════════════════════════════════════════════════════
+MODELOS_VISAO = ["qwen/qwen3.8-27b", "qwen/qwen3.6-27b", "meta-models/muse-spark-open"]
+
+AJUDA_SABER = """COMO O n8n FÁCIL FUNCIONA (ordem das abas):
+1) 🚀 Instalar n8n — Passo 1: conectar a conta Railway com um TOKEN. Passo 2: instalar o n8n (ou escolher um que já existe). No fim aparece "Endereço do seu n8n" (termina em .up.railway.app). O n8n leva de 2 a 5 minutos para ligar na primeira vez.
+2) 🔑 Conectar n8n — endereço do n8n + chave da API do n8n → botão 🔌 Conectar e testar.
+3) 🔌 Canais — WhatsApp, Telegram, e-mail e IA. 4) 🧩 Criar automação — modelos prontos ou "Criar com IA". 5) 📋 Minhas automações, 📊 Planilhas, 🛠️ Servidor (reiniciar, atualizar, ver logs), 💬 Assistente (age nas automações), 📑 Relatório.
+💾 Minha memória (canto de cima, à direita): salvar o arquivo .json e abrir na próxima visita. Tokens e chaves NUNCA vão para o arquivo: na volta, cole de novo.
+
+TOKEN DO RAILWAY: em railway.com/account/tokens → Name (ex.: n8n Facil) → Workspace: deixar "No workspace" → Create → copiar NA HORA (aparece uma vez só, começa com rlwy_acct_ e é comprido). Na lista da página o token aparece escondido com asteriscos (ex.: rlwy_acct_****Bpv3): esse texto NÃO serve; se não guardou o completo, crie outro. Na coluna Scope tem que estar "Account"; se mostrar o nome de um workspace, está errado (crie de novo com No workspace). Não use token de dentro de um projeto (Project Settings → Tokens).
+ENDEREÇO DO n8n: aparece na aba 🚀 Instalar n8n depois da instalação e é preenchido sozinho em 🔑 Conectar n8n. Se o n8n foi instalado por fora: Railway → projeto → serviço do n8n → Settings → Networking → Public Networking → domínio .up.railway.app (se não houver, Generate Domain). NÃO é o endereço railway.com/project/... (esse é o painel).
+CHAVE DA API DO n8n: abrir o endereço do n8n → na 1ª vez criar o USUÁRIO DONO (e-mail, nome, senha — guardar a senha) → clicar no nome (canto de baixo, à esquerda) → Settings → n8n API → Create an API key → nome, "No expiration", Save → copiar NA HORA → colar em 🔑 Conectar n8n.
+ERRO "O n8n recusou a chave da API": quase sempre o campo tinha outra coisa — por exemplo uma senha que o NAVEGADOR (Chrome) preencheu sozinho (bolinhas no campo sem a pessoa ter digitado). Solução: clicar no campo, Ctrl+A, Delete, colar a chave criada no n8n. Também pode ser chave apagada ou copiada pela metade.
+n8n NÃO ABRE: esperar 2 a 5 minutos depois de instalar e atualizar a página; em 🛠️ Servidor dá para ver o estado e reiniciar. Na tela do Railway, crédito do teste acabado também desliga o servidor (o teste grátis tem 30 dias ou US$ 5).
+APP DORMINDO: se aparecer "Zzzz — This app has gone to sleep due to inactivity", clicar em "Yes, get this app back up!" e esperar alguns segundos.
+CHAVE GROQ (a IA deste app): console.groq.com/keys → Create API Key → copiar → é a chave usada para entrar no app (começa com gsk_). Se atingir o limite diário, criar outra com outro e-mail.
+CUSTOS: o servidor fica na conta da pessoa no Railway e quem cobra é o Railway. Uso leve a moderado: gratuito. Plano Hobby: a partir de US$ 5 por mês (aprox. R$ 25).
+WHATSAPP: usar só com contatos que autorizaram receber mensagens (evita bloqueio do número e respeita a LGPD)."""
+
+
+def contexto_ajudante() -> str:
+    R = S.rw
+    return json.dumps({
+        "conta_railway_conectada": bool(S.rw_token),
+        "n8n_instalado": bool(R.get("feito", {}).get("ligar") or S.n8n_url),
+        "endereco_n8n": S.n8n_url or (f"https://{R['domain']}" if R.get("domain") else ""),
+        "chave_api_n8n_conectada": bool(S.get("_api_ok")),
+        "canais_prontos": [c for c in ("whats", "telegram", "email") if canal_pronto(c)],
+        "automacoes_criadas_pelo_app": len(S.automacoes),
+        "n8n_respondeu_na_ultima_verificacao": S.get("_online"),
+    }, ensure_ascii=False)
+
+
+def _imagem_para_url(arquivo):
+    """Reduz o print (para caber no limite da IA) e devolve como data URL."""
+    try:
+        from PIL import Image
+        img = Image.open(io.BytesIO(arquivo.getvalue())).convert("RGB")
+        img.thumbnail((1600, 1600))
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG", quality=82)
+        return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+    except Exception:
+        return None
+
+
+def ajudante_responder(texto: str, imagem_url=None) -> str:
+    sistema = (REGRA_IA + " Você é o AJUDANTE do n8n Fácil: um suporte paciente que guia a pessoa passo a passo, como um amigo "
+               "que entende de tecnologia. Responda curto, em passos numerados, dizendo exatamente onde clicar e o que deve aparecer. "
+               "Use o ESTADO ATUAL para saber em que etapa ela está e diga qual é o próximo passo. Se ela mandar um print, descreva "
+               "rapidamente o que você vê e aponte o problema. Se faltar informação, peça um print da tela. Nunca peça para a pessoa "
+               "colar senhas, tokens ou chaves no chat — se ela colar, avise para apagar/trocar. Não invente telas ou botões que não "
+               "estão no conhecimento abaixo; se não souber, diga e sugira o 💬 Assistente ou o suporte.\n\nCONHECIMENTO:\n" + AJUDA_SABER +
+               "\n\nESTADO ATUAL DO APP (calculado pelo app): " + contexto_ajudante())
+    hist = [{"role": m["role"], "content": m["content"]} for m in S.ajuda[:-1][-16:]]  # a última é a pergunta atual
+    if imagem_url:
+        conteudo = [{"type": "text", "text": texto or "Veja meu print. O que eu faço agora?"},
+                    {"type": "image_url", "image_url": {"url": imagem_url}}]
+        for modelo in MODELOS_VISAO:
+            try:
+                r = requests.post(GROQ_URL, timeout=180, headers={"Authorization": f"Bearer {S.u_chave}", "Content-Type": "application/json"},
+                                  json={"model": modelo, "temperature": 0.4, "max_tokens": 1500,
+                                        "messages": [{"role": "system", "content": sistema}] + hist + [{"role": "user", "content": conteudo}]})
+            except requests.RequestException:
+                continue
+            if r.status_code == 401:
+                raise ErroAPI("🔑 Sua chave Groq não foi aceita. Clique em Sair e entre com uma chave válida.")
+            if r.status_code == 429:
+                raise ErroAPI("⏳ Limite de uso da sua chave Groq atingido. Espere um pouco e tente de novo.")
+            if r.status_code == 200:
+                try:
+                    txt = r.json()["choices"][0]["message"]["content"] or ""
+                    txt = re.sub(r"<think>.*?</think>", "", txt, flags=re.S).strip()
+                    if txt:
+                        return txt
+                except (ValueError, KeyError, IndexError):
+                    pass
+        aviso = "_(Não consegui ver a imagem agora; respondi só pelo texto. Se puder, descreva o que aparece na tela.)_\n\n"
+        return aviso + ia([{"role": "system", "content": sistema}] + hist + [{"role": "user", "content": texto or "Mandei um print da tela, mas não deu para ver. Me ajude a descobrir o próximo passo."}])
+    return ia([{"role": "system", "content": sistema}] + hist + [{"role": "user", "content": texto}])
+
+
+def mostrar_ajudante():
+    with st.container(border=True):
+        st.markdown("### 🆘 Ajudante IA — tire qualquer dúvida, passo a passo")
+        st.caption("Converse à vontade, sem limite de mensagens. Travou em alguma tela? Clique no **+** ao lado da caixa de texto e mande um **print** que o ajudante "
+                   "olha e diz o que fazer. Nunca cole aqui senhas, tokens ou chaves.")
+        caixa = st.container(height=440 if S.ajuda else 170)
+        with caixa:
+            if not S.ajuda:
+                st.markdown("👋 Olá! Eu te ajudo a instalar e usar o seu n8n. Pergunte, por exemplo: **“Onde eu pego o token do Railway?”**, "
+                            "**“Como crio a chave da API do n8n?”** ou mande um print da tela em que você está.")
+            for m in S.ajuda:
+                with st.chat_message(m["role"], avatar="🧑" if m["role"] == "user" else "🆘"):
+                    st.markdown(m["content"])
+        envio = st.chat_input("Escreva sua dúvida ou mande um print…", key="ajuda_input", accept_file=True,
+                              file_type=["png", "jpg", "jpeg", "webp"], max_upload_size=10)
+        if envio:
+            texto = (getattr(envio, "text", None) if not isinstance(envio, str) else envio) or ""
+            arquivos = [] if isinstance(envio, str) else list(getattr(envio, "files", None) or [])
+            img_url = _imagem_para_url(arquivos[0]) if arquivos else None
+            if re.search(r"\b(gsk_[A-Za-z0-9]{10,}|rlwy_[A-Za-z0-9_]{10,}|eyJ[A-Za-z0-9_-]{20,})", texto):
+                texto = re.sub(r"\b(gsk_[A-Za-z0-9]{10,}|rlwy_[A-Za-z0-9_]{10,}|eyJ[A-Za-z0-9_-]{20,})", "[chave removida]", texto)
+                S.ajuda.append({"role": "assistant", "content": "🔒 Tirei da sua mensagem algo que parecia uma chave ou token. "
+                                "Não cole chaves aqui no chat — elas vão só nos campos próprios do app."})
+            S.ajuda.append({"role": "user", "content": (texto or "") + ("  \n📷 *(print enviado)*" if arquivos else "")})
+            with st.spinner("Olhando…" if arquivos else "Pensando…"):
+                resp = rodar(ajudante_responder, texto, img_url)
+            if resp:
+                S.ajuda.append({"role": "assistant", "content": resp})
+            else:
+                S.ajuda.pop()
+            st.rerun()
+        if S.ajuda:
+            c1, c2 = st.columns([1, 1])
+            c1.download_button("📥 Baixar a conversa", data="\n\n".join(f"{'VOCÊ' if m['role'] == 'user' else 'AJUDANTE'}: {m['content']}" for m in S.ajuda).encode("utf-8"),
+                               file_name="conversa_ajudante_n8n_facil.txt", mime="text/plain", key="ajuda_baixar", width="stretch")
+            if c2.button("🧹 Começar conversa nova", key="ajuda_limpar", width="stretch"):
+                S.ajuda = []
                 st.rerun()
 
 
@@ -2593,6 +2717,7 @@ with abas[0]:
         else:
             st.markdown("""<div class="card">Você ainda não tem um n8n. Em <b>🚀 Instalar n8n</b> o agente instala tudo no seu Railway em poucos minutos.<br><br>
             Já tem um n8n (no Railway ou em outro lugar)? Vá direto em <b>🔑 Conectar n8n</b>.</div>""", unsafe_allow_html=True)
+    mostrar_ajudante()
     st.markdown("### 🧩 O que você pode automatizar")
     cc = st.columns(4)
     for col, (cat, (emo, nome_c)) in zip(cc, CATEGORIAS.items()):
@@ -2758,7 +2883,7 @@ Dê um nome (ex.: *n8n Facil*), escolha **No expiration** e clique em **Save**. 
 **3.** Cole o endereço e a chave abaixo:""")
     k1, k2 = st.columns(2)
     url_in = k1.text_input("Endereço do seu n8n", value=url_sug, key=f"t_url_n8n_{V}", placeholder="https://seu-n8n.up.railway.app")
-    key_in = k2.text_input("Chave da API do n8n", type="password", key=f"t_key_n8n_{V}", placeholder="cole a chave da API")
+    key_in = k2.text_input("Chave da API do n8n", type="password", autocomplete="new-password", key=f"t_key_n8n_{V}", placeholder="cole a chave da API")
     if st.button("🔌 Conectar e testar", type="primary", key="b_con_n8n"):
         if not url_in.strip() or len(key_in.strip()) < 10:
             st.warning("Preencha o endereço e a chave.")
@@ -2789,7 +2914,7 @@ Dê um nome (ex.: *n8n Facil*), escolha **No expiration** e clique em **Save**. 
 # ══════════════════════════════════════════════════════════════════════════
 def campo(rotulo, chave, segredo=False, ajuda=None, ph=""):
     alvo = S.segredos if segredo else S.canais
-    val = st.text_input(rotulo, value=str(alvo.get(chave, "") or ""), type="password" if segredo else "default", key=f"c_{chave}_{V}",
+    val = st.text_input(rotulo, value=str(alvo.get(chave, "") or ""), type="password" if segredo else "default", autocomplete="new-password" if segredo else None, key=f"c_{chave}_{V}",
                         help=ajuda, placeholder=ph)
     alvo[chave] = val.strip()
 
@@ -3115,7 +3240,7 @@ with abas[4]:
                 elif tipo == "rede":
                     cfg[ch] = alvo.selectbox(rot, REDES, index=REDES.index(pad), key=k)
                 elif tipo == "senha":
-                    cfg[ch] = alvo.text_input(rot, type="password", key=k)
+                    cfg[ch] = alvo.text_input(rot, type="password", autocomplete="new-password", key=k)
                 else:
                     cfg[ch] = alvo.text_input(rot, value=pad, key=k)
             if chave == "facebook":
@@ -3242,7 +3367,7 @@ def campos_modelo(chave: str, prefixo: str) -> dict:
         elif tipo == "numero":
             cfg[ch] = st.number_input(rot, min_value=1, max_value=1000, value=int(pad), key=k)
         elif tipo == "senha":
-            cfg[ch] = st.text_input(rot, type="password", key=k)
+            cfg[ch] = st.text_input(rot, type="password", autocomplete="new-password", key=k)
         else:
             cfg[ch] = st.text_input(rot, value=pad, key=k)
     return cfg
