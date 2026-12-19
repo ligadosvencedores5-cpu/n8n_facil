@@ -2370,6 +2370,34 @@ if not S.u_chave:
         {COMO_FUNCIONA}<br>{PLANOS}<br>
         🔒 Chaves, tokens e senhas ficam só nesta sessão do navegador.<br>
         🤖 Mais agentes em <a href="{SITE}" target="_blank">MeusAgentesIA.com.br</a>.</div>""", unsafe_allow_html=True)
+        st.markdown("""<style>
+.ma-chave {background:#FFFFFF; border:1px solid #DDE3EA; border-radius:14px; padding:16px 18px; margin:14px 0 8px 0; line-height:1.7; font-size:.92em; text-align:left;}
+.ma-chave .ma-tit {font-weight:800 !important; font-size:1.08em; margin:0 0 4px 0;}
+.ma-chave .ma-sub {font-weight:800 !important; margin:12px 0 2px 0;}
+.ma-chave a {color:#2563EB !important; text-decoration:underline;}
+.ma-chave a.ma-btn-chave, .ma-chave a.ma-btn-chave:visited {display:block; text-align:center; text-decoration:none !important; color:#FFFFFF !important;
+  background:linear-gradient(90deg,#16A34A,#0EA5E9) !important; border-radius:12px; padding:11px 14px; margin:10px 0 4px 0; font-weight:800 !important;}
+.ma-chave .ma-ativo {display:inline-block; margin-top:12px; background:#DCFCE7; border:1px solid #16A34A; border-radius:20px; padding:4px 14px;
+  font-weight:800 !important; color:#166534 !important; letter-spacing:.04em;}
+</style>
+<div class="ma-chave">
+<div class="ma-tit">🔑 Crie sua chave gratuitamente</div>
+Para utilizar os módulos, você precisará de uma chave gratuita da Groq, que permite o funcionamento da Inteligência Artificial.<br>
+1.Acesse <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a><br>
+2.Clique em Create API Key<br>
+3.Em Display Name, digite seu nome<br>
+4.Clique em Submit<br>
+5.Clique em Copy para copiar sua chave<br>
+6.Cole a chave no campo indicado do módulo, junto com seu nome
+<a class="ma-btn-chave" href="https://console.groq.com/keys" target="_blank" rel="noopener">🔑 Criar minha chave grátis →</a>
+<div class="ma-sub">💡 Dicas</div>
+Cada chave possui uma cota generosa de uso gratuito, renovada diariamente. Se atingir o limite, crie outra chave com outro e-mail em <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>.
+<div class="ma-sub">😴 Agente em modo de repouso</div>
+Se o módulo ficar sem uso por um tempo, aparecerá:<br>
+"Zzzz — This app has gone to sleep due to inactivity. Would you like to wake it back up?"<br>
+Clique em Yes, get this app back up! e aguarde alguns segundos.<br>
+<span class="ma-ativo">🛡️ ACESSO ATIVO</span>
+</div>""", unsafe_allow_html=True)
     mostrar_guia()
     st.stop()
 
