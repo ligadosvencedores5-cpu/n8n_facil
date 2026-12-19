@@ -33,6 +33,60 @@ import pandas as pd
 import requests
 import streamlit as st
 
+# ── DATA DE HOJE EM TODAS AS RESPOSTAS DA IA ─────────────────────────────────
+# Todos os agentes recebem a data de hoje (horário de Brasília) e a regra de não
+# apresentar informação antiga como atual. Funciona tanto para quem usa o cliente
+# Groq quanto para quem chama a API direto com requests.
+from zoneinfo import ZoneInfo as _SA_ZoneInfo
+
+
+def _sa_aviso_data():
+    _h = datetime.now(_SA_ZoneInfo("America/Sao_Paulo"))
+    _meses = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto",
+              "setembro", "outubro", "novembro", "dezembro"]
+    return (f"DATA DE HOJE: {_h.strftime('%d/%m/%Y')} ({_h.day} de {_meses[_h.month - 1]} de {_h.year}), "
+            f"{_h.strftime('%H:%M')} no horário de Brasília. Use esta data para tudo que dependa de tempo "
+            "(idade, prazos, 'hoje', 'este ano', contagens de dias). "
+            "Seu conhecimento tem uma data de corte e pode estar desatualizado. Ao citar informações que mudam com o "
+            "tempo — preços, cotações, juros, taxas, salários, impostos, leis e normas, editais e regras de concursos, "
+            "valores de planos e serviços, versões de aplicativos, horários, resultados, notícias e quem ocupa cargos — "
+            "deixe claro que é o que você sabe até a sua data de corte e recomende conferir na fonte oficial. "
+            "Nunca apresente informação antiga como se fosse de hoje. Se não tiver certeza se algo mudou, diga isso.")
+
+
+def _sa_agora():
+    return datetime.now(_SA_ZoneInfo("America/Sao_Paulo")).replace(tzinfo=None)
+
+
+def _sa_com_data(mensagens):
+    try:
+        msgs = list(mensagens or [])
+        if any(isinstance(m, dict) and str(m.get("content", "")).startswith("DATA DE HOJE:") for m in msgs):
+            return msgs
+        pos = 1 if msgs and isinstance(msgs[0], dict) and msgs[0].get("role") == "system" else 0
+        return msgs[:pos] + [{"role": "system", "content": _sa_aviso_data()}] + msgs[pos:]
+    except Exception:
+        return mensagens
+
+
+try:
+    import requests as _sa_requests
+    if not getattr(_sa_requests.post, "_sa_data", False):
+        _sa_post_orig = _sa_requests.post
+
+        def _sa_post(url, *args, **kwargs):
+            try:
+                corpo = kwargs.get("json")
+                if "/chat/completions" in str(url) and isinstance(corpo, dict) and "messages" in corpo:
+                    kwargs["json"] = dict(corpo, messages=_sa_com_data(corpo["messages"]))
+            except Exception:
+                pass
+            return _sa_post_orig(url, *args, **kwargs)
+        _sa_post._sa_data = True
+        _sa_requests.post = _sa_post
+except Exception:
+    pass
+
 st.set_page_config(page_title="n8n Fácil — Automações", page_icon="⚡", layout="wide")
 
 MODELO = "openai/gpt-oss-120b"
@@ -158,7 +212,7 @@ CHAVES_MEMORIA = ["rw", "n8n_url", "canais", "cred_ids", "automacoes", "historic
 
 
 def agora() -> str:
-    return datetime.now().strftime("%d/%m/%Y %H:%M")
+    return _sa_agora().strftime("%d/%m/%Y %H:%M")
 
 
 def registrar(acao: str, detalhe: str = ""):
@@ -2190,7 +2244,7 @@ def relatorio_xlsx() -> bytes:
 def memoria_json() -> bytes:
     dados = {k: S[k] for k in CHAVES_MEMORIA}
     dados["tabelas"] = S.get("tabelas", {})
-    dados.update({"_app": "n8n_facil", "_versao": 1, "_nome": S.u_nome, "_salvo_em": datetime.now().isoformat(timespec="seconds"),
+    dados.update({"_app": "n8n_facil", "_versao": 1, "_nome": S.u_nome, "_salvo_em": _sa_agora().isoformat(timespec="seconds"),
                   "_aviso": "Tokens, chaves e senhas não são salvos neste arquivo."})
     return json.dumps(dados, ensure_ascii=False, indent=2).encode("utf-8")
 
@@ -2405,7 +2459,7 @@ Clique em Yes, get this app back up! e aguarde alguns segundos.<br>
 # ══════════════════════════════════════════════════════════════════════════
 # CABEÇALHO + MEMÓRIA
 # ══════════════════════════════════════════════════════════════════════════
-hora = datetime.now().hour
+hora = _sa_agora().hour
 saud = "Bom dia" if hora < 12 else ("Boa tarde" if hora < 18 else "Boa noite")
 c_cab, c_mem = st.columns([3, 2])
 with c_cab:
@@ -2414,7 +2468,7 @@ with c_cab:
 with c_mem:
     with st.expander("💾 Minha memória: salvar, abrir, recomeçar ou sair"):
         st.download_button("💾 Salvar minha memória (.json)", data=memoria_json(),
-                           file_name=f"n8n_facil_{slug(S.u_nome, 20)}_{datetime.now().strftime('%Y-%m-%d')}.json",
+                           file_name=f"n8n_facil_{slug(S.u_nome, 20)}_{_sa_agora().strftime('%Y-%m-%d')}.json",
                            mime="application/json", width="stretch")
         st.caption("🔒 Tokens, chaves e senhas nunca vão para o arquivo.")
         arq = st.file_uploader("📂 Abrir minha memória", type=["json"], key=f"up_mem_{S.ver}")
@@ -3672,7 +3726,7 @@ with abas[10]:
 with abas[11]:
     st.markdown("### 📑 Relatório e exportação")
     st.caption("Tudo o que foi feito: servidor, canais, automações e histórico. Tokens e senhas nunca aparecem.")
-    marca = datetime.now().strftime("%Y%m%d_%H%M")
+    marca = _sa_agora().strftime("%Y%m%d_%H%M")
     e1, e2, e3 = st.columns(3)
     e1.download_button("📄 Relatório (.txt)", data=relatorio_txt().encode("utf-8"), file_name=f"n8n_facil_relatorio_{marca}.txt",
                        mime="text/plain", width="stretch")
